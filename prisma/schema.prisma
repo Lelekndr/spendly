@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id          String  @id @default(cuid())
+  clerkUserId String  @unique
+  email       String  @unique
+  name        String?
+  image       String?
+  posts       Post[]
+  votes       Vote[]
+  role        Role    @default(user)
+
+  @@map("users")
+}
+
+model Post {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  category    String
+  status      PostStatus @default(under_review)
+  author      User       @relation(fields: [authorId], references: [id])
+  authorId    String
+  votes       Vote[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@map("posts")
+}
+
+model Vote {
+  id     String @id @default(cuid())
+  user   User   @relation(fields: [userId], references: [id])
+  userId String
+  post   Post   @relation(fields: [postId], references: [id])
+  postId String
+
+  @@unique([userId, postId])
+  @@map("votes")
+}
+
+enum Role {
+  user
+  admin
+}
+
+enum PostStatus {
+  under_review
+  planned
+  in_progress
+  completed
+}
