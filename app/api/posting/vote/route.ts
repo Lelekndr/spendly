@@ -1,0 +1,55 @@
+import { prisma } from "@/lib/prisma";
+import { syncCurrentUser } from "@/lib/sync-user";
+import { NextRequest, NextResponse } from "next/server";
+
+export async function POST(request: NextRequest) {
+  try {
+    const dbUser = await syncCurrentUser();
+
+    if (!dbUser) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { postId } = await request.json();
+
+    if (!postId) {
+      return NextResponse.json(
+        { error: "Post ID is required" },
+        { status: 400 }
+      );
+    }
+
+    const existingVote = await prisma.vote.findUnique({
+      where: {
+        userId_postId: {
+          userId: dbUser.id,
+          postId,
+        },
+      },
+    });
+
+    if(existingVote){
+      await prisma.vote.delete({
+        where: {
+          id: existingVote.id,
+        }
+      })
+      return NextResponse.json({ voted: false, message: "Vote removed" }, { status: 200 });
+    } else {
+      await prisma.vote.create({
+        data: {
+          userId: dbUser.id,
+          postId,
+        }
+      })
+      return NextResponse.json({voted: true, message: "Vote added" }, { status: 200 });
+    }
+
+  } catch (error) {
+    console.error(error);
+    return NextResponse.json(
+      { error: "Internal Server Error" },
+      { status: 500 }
+    );
+  }
+} 
