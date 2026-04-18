@@ -45,7 +45,7 @@ async function submitPost(
 
     toast.dismiss(loadingToast);
     toast.success("Post created!");
-    router.push("/postings");
+    router.push("/posting");
     return { success: true, error: "" };
   } catch (error) {
     toast.dismiss(loadingToast);
